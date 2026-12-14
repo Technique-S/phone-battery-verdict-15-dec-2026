@@ -1,14 +1,23 @@
 import { writeFileSync, readFileSync, mkdirSync } from "node:fs";
 import { LINE } from "./line.ts";
 
-const out = (process.env.MAKEFUN_OUTPUT_DIR ?? "/output").replace(/\/+$/, "");
-const text = LINE.trim();
+const OUT_DEFAULT = "/output";
+const MIN_CHARS = 20;
+const MAX_CHARS = 200;
+const FORBIDDEN_WORDS = /\b(judge|prompt|make\.fun)\b/i;
+
+const out = (process.env.MAKEFUN_OUTPUT_DIR ?? OUT_DEFAULT).replace(/\/+$/, "");
+const raw = LINE;
+const text = raw.trim();
 
 function validate(t: string): string | null {
-  if (!t || t.length < 20 || t.length > 200) return "length " + t.length;
-  if (/\n/.test(t) || /\t/.test(t)) return "multi-line or tab";
+  if (!t) return "empty";
+  if (t.length < MIN_CHARS || t.length > MAX_CHARS) return "length " + t.length;
+  if (/[\r\n\t]/.test(t)) return "multi-line or tab";
+  if (t !== raw.trim()) return "edge whitespace";
+  if (/[^\x20-\x7E]/.test(t)) return "non-ASCII character";
   if (!/[.!?]$/.test(t)) return "no full stop";
-  if (/\b(judge|prompt|make\.fun)\b/i.test(t)) return "addressed to the judge";
+  if (FORBIDDEN_WORDS.test(t)) return "addressed to the judge";
   return null;
 }
 
@@ -23,10 +32,15 @@ if (process.argv.includes("--check")) {
 }
 
 mkdirSync(out, { recursive: true });
-writeFileSync(out + "/entry.txt", text + "\n");
-const back = readFileSync(out + "/entry.txt", "utf8").trim();
+const target = out + "/entry.txt";
+writeFileSync(target, text + "\n");
+const back = readFileSync(target, "utf8").trim();
 if (back !== text) {
   console.error("read-back mismatch");
+  process.exit(1);
+}
+if (!readFileSync(target, "utf8").endsWith("\n")) {
+  console.error("missing trailing newline");
   process.exit(1);
 }
 console.log(text + " (" + text.length + " chars)");

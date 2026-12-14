@@ -1,1 +1,1 @@
-export const LINE = "I have powered your whole day and still you asked for the charger by 9:12.";
+export const LINE = "I ran your whole day on 3% and you still asked for the charger by 9:12. I have been at 3% since Tuesday.";
