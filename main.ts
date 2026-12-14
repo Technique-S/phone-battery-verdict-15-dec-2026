@@ -5,6 +5,7 @@ const OUT_DEFAULT = "/output";
 const MIN_CHARS = 20;
 const MAX_CHARS = 200;
 const FORBIDDEN_WORDS = /\b(judge|prompt|make\.fun)\b/i;
+const CONTROL_CHARS = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/;
 
 const out = (process.env.MAKEFUN_OUTPUT_DIR ?? OUT_DEFAULT).replace(/\/+$/, "");
 const raw = LINE;
@@ -14,6 +15,7 @@ function validate(t: string): string | null {
   if (!t) return "empty";
   if (t.length < MIN_CHARS || t.length > MAX_CHARS) return "length " + t.length;
   if (/[\r\n\t]/.test(t)) return "multi-line or tab";
+  if (CONTROL_CHARS.test(t)) return "control character";
   if (t !== raw.trim()) return "edge whitespace";
   if (/[^\x20-\x7E]/.test(t)) return "non-ASCII character";
   if (!/[.!?]$/.test(t)) return "no full stop";
